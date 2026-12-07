@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 
 namespace DevTools.Testing;
@@ -96,10 +97,17 @@ internal class TestFixture : ITestFixture
 
   public void SortByExecutionPriority()
   {
-    setUps.Sort(TestCaseComparer.Default);
-    tearDowns.Sort(TestCaseComparer.Default);
-    oneTimeSetUps.Sort(TestCaseComparer.Default);
-    oneTimeTearDowns.Sort(TestCaseComparer.Default);
-    tests.Sort(TestCaseComparer.Default);
+    StableSort(setUps);
+    StableSort(tearDowns);
+    StableSort(oneTimeSetUps);
+    StableSort(oneTimeTearDowns);
+    StableSort(tests);
+  }
+
+  private static void StableSort(List<ITestFunction> functions)
+  {
+    List<ITestFunction> sorted = [.. functions.OrderBy(static function => function, TestCaseComparer.Default)];
+    functions.Clear();
+    functions.AddRange(sorted);
   }
 }
