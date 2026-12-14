@@ -223,6 +223,32 @@ public static class Test
     }
   }
 
+  internal readonly struct Checkpoint
+  {
+    private readonly (TestData group, GroupState state)[] saved;
+
+    public Checkpoint(ITestFunction function)
+    {
+      List<(TestData group, GroupState state)> groups = [];
+      for (TestData group = CurrentCache.GetOrAdd(function); group != null; group = (TestData)group.Parent)
+      {
+        groups.Add((group, group.Save()));
+      }
+      saved = groups.ToArray();
+    }
+
+    public void Restore()
+    {
+      foreach ((TestData group, GroupState state) in saved)
+      {
+        group.Restore(state);
+      }
+    }
+  }
+
+  private readonly record struct GroupState(Status Status, string TestContext, string FailLabel,
+    string FailMessage, string StackTrace, Exception Exception);
+
   internal readonly struct SessionScope : IDisposable
   {
     public SessionScope(ITestManager manager)
@@ -515,6 +541,21 @@ public static class Test
       FailMessage = null;
       Exception = null;
       StackTrace = null;
+    }
+
+    public GroupState Save()
+    {
+      return new GroupState(Status, TestContext, FailLabel, FailMessage, StackTrace, Exception);
+    }
+
+    public void Restore(GroupState state)
+    {
+      Status = state.Status;
+      TestContext = state.TestContext;
+      FailLabel = state.FailLabel;
+      FailMessage = state.FailMessage;
+      StackTrace = state.StackTrace;
+      Exception = state.Exception;
     }
 
     void IDataRow<ExplorerColumn>.Draw(Rect rect, ExplorerColumn column)
