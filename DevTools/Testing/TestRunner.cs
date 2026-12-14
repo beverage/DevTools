@@ -261,8 +261,13 @@ public sealed class TestRunner
             int testRetries = function.MetaData.Get<ushort>(MetaDataName.RetryTest);
             int maxRetries = Mathf.Max(testRetries, config.RetryAttempts);
             int attempts = 0;
+            Test.Checkpoint checkpoint = new(function);
             do
             {
+              if (attempts > 0)
+              {
+                checkpoint.Restore();
+              }
               using Test.Scope fns = new(function);
               using LogWatcher fnWatcher = new(testManager.Config, function, fixture);
               if (++attempts > 1)
